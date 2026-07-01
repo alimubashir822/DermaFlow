@@ -1,26 +1,376 @@
 @import "tailwindcss";
 
+@theme {
+  --color-brand-emerald: #059669;
+  --color-brand-teal: #0d9488;
+  --color-brand-mint: #10b981;
+  --color-brand-accent: #0284c7;
+  --color-dark-bg: #0b0f19;
+  --color-dark-card: #131b2e;
+  --color-dark-border: #1e293b;
+  
+  --animate-pulse-slow: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --animate-spin-slow: spin 8s linear infinite;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card-bg: #ffffff;
+  --card-border: #e2e8f0;
+  
+  --font-sans: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  --font-mono: var(--font-geist-mono), monospace;
+
+  /* Responsive base sizes */
+  --space-section: clamp(3rem, 6vw, 6rem);
+  --space-card: clamp(1rem, 2vw, 1.5rem);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+.dark-theme {
+  --background: #0b0f19;
+  --foreground: #f8fafc;
+  --card-bg: #131b2e;
+  --card-border: #1e293b;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* ===================================
+   BASE RESETS & GLOBAL
+   =================================== */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  /* Prevent tap highlight on mobile */
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  transition: background-color 0.3s ease, color 0.3s ease;
+  overflow-x: hidden;
+  /* Better text rendering */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Prevent images from overflowing */
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Responsive typography using clamp() */
+h1 {
+  font-size: clamp(1.75rem, 5vw, 3.75rem);
+  line-height: 1.15;
+}
+
+h2 {
+  font-size: clamp(1.5rem, 3.5vw, 2.25rem);
+  line-height: 1.2;
+}
+
+h3 {
+  font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+  line-height: 1.3;
+}
+
+p {
+  line-height: 1.7;
+}
+
+/* ===================================
+   LAYOUT SYSTEM
+   =================================== */
+
+/* Fluid containers */
+.container-fluid {
+  width: 100%;
+  max-width: 80rem; /* 1280px */
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: clamp(1rem, 4vw, 2rem);
+  padding-right: clamp(1rem, 4vw, 2rem);
+}
+
+/* Touch-friendly minimum sizes */
+button, 
+[role="button"],
+input,
+select,
+textarea,
+a {
+  min-height: 44px; /* iOS recommended touch target */
+}
+
+/* Small buttons exceptions (badges, tags) */
+.btn-sm {
+  min-height: 28px;
+}
+
+/* ===================================
+   RESPONSIVE TABLE WRAPPER
+   =================================== */
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ===================================
+   GLASSMORPHISM
+   =================================== */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.dark-theme .glass-panel {
+  background: rgba(19, 27, 46, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* ===================================
+   MOBILE NAV DRAWER
+   =================================== */
+.mobile-nav-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+}
+
+.mobile-nav-drawer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 101;
+  width: min(18rem, 85vw);
+  background: var(--card-bg);
+  border-right: 1px solid var(--card-border);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(-100%);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow-y: auto;
+}
+
+.mobile-nav-drawer.open {
+  transform: translateX(0);
+}
+
+/* ===================================
+   CUSTOM SCROLLBARS
+   =================================== */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(13, 148, 136, 0.2);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(13, 148, 136, 0.4);
+}
+
+/* ===================================
+   PULSE GLOW
+   =================================== */
+.glow-effect {
+  position: relative;
+}
+.glow-effect::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 15px rgba(5, 150, 105, 0.4);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+.glow-effect:hover::after {
+  opacity: 1;
+}
+
+/* ===================================
+   DASHBOARD TAB NAV — SCROLLABLE ON MOBILE
+   =================================== */
+.tab-nav-scroll {
+  display: flex;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  gap: 0.25rem;
+  padding-bottom: 2px;
+}
+.tab-nav-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* ===================================
+   HERO SECTION
+   =================================== */
+.hero-title {
+  font-size: clamp(2rem, 6vw, 4rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+/* ===================================
+   CARD GRID RESPONSIVE
+   =================================== */
+.card-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(1, 1fr);
+  gap: 1.25rem;
+}
+
+@media (min-width: 480px) {
+  .card-grid-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .card-grid-4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* ===================================
+   VIDEO CONSULT ROOM RESPONSIVE
+   =================================== */
+.telederm-room {
+  display: flex;
+  flex-direction: column;
+  height: 90vh;
+  max-height: 700px;
+}
+
+@media (min-width: 768px) {
+  .telederm-room {
+    flex-direction: row;
+    max-height: 85vh;
+  }
+}
+
+/* ===================================
+   UTILITY: LINE CLAMP
+   =================================== */
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.line-clamp-3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ===================================
+   ADMIN TABLE RESPONSIVE
+   =================================== */
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  border-bottom: 1px solid var(--card-border);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .admin-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 0.75rem;
+    border: 1px solid var(--card-border);
+  }
+}
+
+/* ===================================
+   FLOATING SANDBOX BUTTON — RESPONSIVE
+   =================================== */
+.sandbox-float {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1rem;
+  z-index: 50;
+}
+
+@media (min-width: 640px) {
+  .sandbox-float {
+    bottom: 1.5rem;
+    right: 1.5rem;
+  }
+}
+
+/* ===================================
+   STAT CARDS
+   =================================== */
+.stat-card-grid {
+  display: grid;
+  grid-template-columns: repeat(1, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 480px) {
+  .stat-card-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .stat-card-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* ===================================
+   FORM MOBILE OPTIMIZATIONS
+   =================================== */
+input[type="text"],
+input[type="email"],
+input[type="number"],
+input[type="password"],
+select,
+textarea {
+  font-size: max(16px, 1em); /* Prevent iOS auto-zoom */
+  width: 100%;
+}
+
+/* ===================================
+   PRINT MEDIA
+   =================================== */
+@media print {
+  .sandbox-float,
+  header nav,
+  .glass-panel {
+    display: none !important;
+  }
 }

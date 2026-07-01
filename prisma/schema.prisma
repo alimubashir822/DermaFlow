@@ -1,0 +1,261 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PATIENT
+  DOCTOR
+  ADMIN
+  ASSISTANT
+}
+
+enum ConcernType {
+  ACNE
+  HAIR_LOSS
+  PIGMENTATION
+  SKIN_IRRITATION
+  ANTI_AGING
+}
+
+enum ConsultationStatus {
+  PENDING
+  REVIEWING
+  COMPLETED
+}
+
+enum ImageType {
+  FACE
+  AREA
+  PROGRESS
+}
+
+enum TimeOfDay {
+  MORNING
+  EVENING
+  BOTH
+}
+
+model User {
+  id             String          @id @default(uuid())
+  email          String          @unique
+  name           String?
+  passwordHash   String
+  role           Role            @default(PATIENT)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  patient        Patient?
+  dermatologist  Dermatologist?
+  auditLogs      AuditLog[]
+}
+
+model Organization {
+  id             String          @id @default(uuid())
+  name           String
+  slug           String          @unique
+  createdAt      DateTime        @default(now())
+  clinics        Clinic[]
+}
+
+model Clinic {
+  id             String          @id @default(uuid())
+  organizationId String
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  address        String
+  branchType     String          // Primary Hub, Satellite, etc.
+  createdAt      DateTime        @default(now())
+  
+  doctors        Dermatologist[]
+  consultations  Consultation[]
+  invoices       Invoice[]
+}
+
+model Patient {
+  id             String          @id @default(uuid())
+  userId         String          @unique
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  age            Int
+  gender         String?
+  medicalHistory String?
+  
+  consultations  Consultation[]
+  progressPhotos ProgressPhoto[]
+  skinProfiles   SkinProfile[]
+}
+
+model SkinProfile {
+  id             String          @id @default(uuid())
+  patientId      String
+  patient        Patient         @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  relationLabel  String          // Self, Mother, Child
+  skinType       String          // combination, dry, oily, normal
+  allergies      String?
+  prevTreatments String?
+  stressLevel    String          // low, medium, high
+  dietNotes      String?
+  sleepHours     Int
+  updatedAt      DateTime        @updatedAt
+}
+
+model Dermatologist {
+  id             String          @id @default(uuid())
+  userId         String          @unique
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clinicId       String
+  clinic         Clinic          @relation(fields: [clinicId], references: [id])
+  specialty      String
+  location       String
+  avatarUrl      String?
+  availability   String[]        
+  rating         Float           @default(5.0)
+  
+  consultations  Consultation[]
+  appointments   Appointment[]
+}
+
+model SkinImage {
+  id             String          @id @default(uuid())
+  url            String
+  type           ImageType       @default(FACE)
+  notes          String?
+  uploadedAt     DateTime        @default(now())
+  aiMarkersJson  String?         
+  consultationId String
+  consultation   Consultation    @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+}
+
+model Consultation {
+  id             String             @id @default(uuid())
+  patientId      String
+  patient        Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  clinicId       String
+  clinic         Clinic             @relation(fields: [clinicId], references: [id])
+  doctorId       String
+  dermatologist  Dermatologist      @relation(fields: [doctorId], references: [id])
+  concern        ConcernType
+  description    String
+  status         ConsultationStatus @default(PENDING)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  
+  uploadedImages SkinImage[]
+  treatmentPlan  TreatmentPlan?
+  progressPhotos ProgressPhoto[]
+  messages       Message[]
+  appointments   Appointment[]
+  payments       Payment[]
+}
+
+model TreatmentPlan {
+  id             String          @id @default(uuid())
+  consultationId String          @unique
+  consultation   Consultation    @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  notes          String?
+  updatedAt      DateTime        @updatedAt
+  
+  phases         TreatmentPhase[]
+  routines       SkincareRoutine[]
+  prescriptions  Prescription[]
+}
+
+model TreatmentPhase {
+  id             String          @id @default(uuid())
+  planId         String
+  plan           TreatmentPlan   @relation(fields: [planId], references: [id], onDelete: Cascade)
+  title          String
+  description    String
+  orderIndex     Int
+}
+
+model SkincareRoutine {
+  id             String          @id @default(uuid())
+  planId         String
+  plan           TreatmentPlan   @relation(fields: [planId], references: [id], onDelete: Cascade)
+  timeOfDay      TimeOfDay       @default(BOTH)
+  productName    String
+  category       String          
+  instructions   String
+  completedDays  String[]        
+}
+
+model Prescription {
+  id             String          @id @default(uuid())
+  planId         String
+  plan           TreatmentPlan   @relation(fields: [planId], references: [id], onDelete: Cascade)
+  medicationName String
+  dosage         String
+  frequency      String
+  instructions   String
+}
+
+model ProgressPhoto {
+  id             String          @id @default(uuid())
+  patientId      String
+  patient        Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  consultationId String
+  consultation   Consultation    @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  url            String
+  phaseLabel     String
+  uploadedAt     DateTime        @default(now())
+}
+
+model Appointment {
+  id             String          @id @default(uuid())
+  consultationId String
+  consultation   Consultation    @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  doctorId       String
+  dermatologist  Dermatologist      @relation(fields: [doctorId], references: [id])
+  dateTime       DateTime
+  type           String          
+  status         String          
+}
+
+model Message {
+  id             String          @id @default(uuid())
+  consultationId String
+  consultation   Consultation    @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  senderRole     Role
+  text           String
+  timestamp      DateTime        @default(now())
+}
+
+model Payment {
+  id             String          @id @default(uuid())
+  consultationId String
+  consultation   Consultation    @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  amount         Float
+  stripeIntentId String          @unique
+  status         String          
+  createdAt      DateTime        @default(now())
+}
+
+model Invoice {
+  id             String          @id @default(uuid())
+  patientName    String
+  clinicId       String
+  clinic         Clinic          @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  amount         Float
+  date           DateTime        @default(now())
+  status         String          // Paid, Unpaid
+  services       String
+}
+
+model AuditLog {
+  id             String          @id @default(uuid())
+  timestamp      DateTime        @default(now())
+  userId         String?
+  user           User?           @relation(fields: [userId], references: [id])
+  operatorName   String
+  operatorRole   String
+  action         String          
+  details        String
+  location       String          
+}
